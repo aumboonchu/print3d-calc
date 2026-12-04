@@ -9,6 +9,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="คำนวณงานพิมพ์">
 <meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>คำนวณราคางานพิมพ์ 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,6 +34,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Anuphan,"Noto
 .wrap{max-width:1240px;margin:0 auto}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:start}
 .top nav{margin:6px 0 0}
+.brand{display:flex;gap:16px;align-items:flex-start}
+.logo{width:56px;height:56px;border-radius:14px;flex:none;margin-top:2px}
 @media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.top nav{order:-1;margin:0}}
 h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:0 0 6px;text-wrap:balance;font-weight:700}
 h2{font-size:24px;line-height:1.2;margin:0 0 6px}
@@ -143,6 +149,7 @@ td .in{padding-inline-end:8px}td .in input{padding:8px 10px;min-height:42px}
   nav{width:100%}
   nav a{flex:1;justify-content:center;padding:0 10px}
   h1{font-size:26px;margin-bottom:4px}
+  .brand{gap:12px}.logo{width:44px;height:44px;border-radius:11px}
   .lede{font-size:14px}
   .grid,.sgrid{margin-top:16px;gap:16px}
   .res{border-radius:18px;padding:18px 16px 26px}
@@ -183,9 +190,12 @@ td .in{padding-inline-end:8px}td .in input{padding:8px 10px;min-height:42px}
 <body>
 <div class="band"><div class="wrap">
   <div class="top">
-    <div>
+    <div class="brand">
+      <img class="logo" src="icon.svg" alt="" width="56" height="56">
+      <div>
       <h1 id="ttl">คำนวณต้นทุนและราคาขายงานพิมพ์ 3D</h1>
       <p class="lede" id="lede">ใส่น้ำหนักเส้นและเวลาพิมพ์จาก slicer แล้วดูต้นทุนต่อชิ้นกับราคาขายที่ควรตั้งได้ทันที ค่าทั้งหมดคิดต่อการพิมพ์หนึ่งเพลท</p>
+      </div>
     </div>
     <nav aria-label="หน้า"><a href="#calc" id="n-calc">คำนวณ</a><a href="#settings" id="n-settings">ตั้งค่าและสูตร</a></nav>
   </div>

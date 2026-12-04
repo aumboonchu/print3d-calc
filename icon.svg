@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3058ff"/><stop offset="1" stop-color="#1f3fd6"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <!-- filament -->
+  <rect x="248" y="36" width="16" height="80" rx="4" fill="#ffffff" opacity=".9"/>
+  <!-- hot end -->
+  <rect x="200" y="104" width="112" height="76" rx="14" fill="#ff5a1f"/>
+  <path d="M220 176h72l-26 44h-20z" fill="#ff5a1f"/>
+  <rect x="200" y="128" width="112" height="12" fill="#d9400f"/>
+  <!-- printed layers -->
+  <rect x="186" y="232" width="74" height="38" rx="9" fill="#ff5a1f"/>
+  <rect x="166" y="278" width="180" height="38" rx="9" fill="#ffffff"/>
+  <rect x="146" y="324" width="220" height="38" rx="9" fill="#c6f0ff"/>
+  <rect x="126" y="370" width="260" height="38" rx="9" fill="#ffb020"/>
+  <!-- bed -->
+  <rect x="76" y="420" width="360" height="18" rx="9" fill="#ffffff" opacity=".35"/>
+</svg>
