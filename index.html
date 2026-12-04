@@ -122,9 +122,20 @@ td .in{padding-inline-end:8px}td .in input{padding:8px 10px;min-height:42px}
 .f code{display:block;font-size:14px;background:var(--field);border:1px solid var(--line);padding:6px 10px;border-radius:8px;margin:6px 0 4px;overflow-wrap:anywhere}
 .f p{margin:0;color:var(--mute);font-size:15px}
 .f .eg{color:var(--ink);font-variant-numeric:tabular-nums}
+/* sync */
+.sync{margin-top:26px;display:grid;gap:10px}
+.sync .st{display:flex;align-items:center;gap:8px;font-weight:600;margin:0}
+.sync .st::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.sync[data-s=ok] .st::before{background:#1fa463}.sync[data-s=busy] .st::before{background:var(--l1)}.sync[data-s=err] .st::before{background:var(--or)}
+.sync .kr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sync .kr[hidden]{display:none}
+.sync .kr .in{flex:1 1 180px}
+.sync .hint{margin:0}
+.sbadge{color:var(--mute)}
 /* ---- mobile ---- */
 .dock{display:none}
 @media(max-width:600px){
+  .sync{margin-top:16px}
   html{-webkit-text-size-adjust:100%}
   body{-webkit-tap-highlight-color:transparent}
   .band{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
@@ -240,13 +251,23 @@ td .in{padding-inline-end:8px}td .in input{padding:8px 10px;min-height:42px}
           <label>แพ็กเกจ / อื่น ๆ<span class="in"><input id="extra" type="number" min="0" step="any" inputmode="decimal"><u class="cs4">฿/ชิ้น</u></span></label>
         </div>
       </fieldset>
-      <p class="hint" id="using"></p>
+      <p class="hint"><span id="using"></span><span class="sbadge" id="syncBadge"></span></p>
     </form>
   </div>
   </div>
 
   <!-- ========== SETTINGS + FORMULAS ========== -->
   <div class="view" id="v-settings" hidden>
+  <fieldset class="sync" id="sync" data-s="off">
+    <legend>ซิงก์ข้ามเครื่อง</legend>
+    <p class="st" id="syncSt">กำลังโหลด…</p>
+    <div class="kr" id="syncKeyRow">
+      <span class="in"><input id="syncKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="รหัสซิงก์" aria-label="รหัสซิงก์"></span>
+      <button type="button" class="btn2" id="syncGo">เชื่อมเครื่องนี้</button>
+    </div>
+    <div class="kr" id="syncOnRow" hidden><button type="button" class="btn2" id="syncOff">เลิกเชื่อมเครื่องนี้</button></div>
+    <p class="hint" id="syncHint">ทุกเครื่องเปิดมาจะได้ค่าล่าสุดจากเซิร์ฟเวอร์เสมอ ใส่รหัสซิงก์ครั้งเดียวต่อเครื่อง เพื่อให้การแก้ไขบนเครื่องนั้นถูกบันทึกขึ้นเซิร์ฟเวอร์ด้วย</p>
+  </fieldset>
   <div class="sgrid">
     <form class="col" id="s" autocomplete="off">
       <fieldset>
@@ -391,7 +412,7 @@ function renderInc(){
   $('inc').innerHTML=Object.keys(INCNAME).map(k=>`<label><span class="dot" style="background:${LAYERS[INC.indexOf(k)][1]}"></span><span class="nm">${INCNAME[k]}</span><span class="am" data-am="${k}"></span><input type="checkbox" role="switch" data-inc="${k}" ${S.inc[k]?'checked':''}><span class="sw" aria-hidden="true"></span></label>`).join('');
   render();
 }
-$('inc').addEventListener('change',e=>{const k=e.target.dataset.inc;if(!k)return;S.inc[k]=e.target.checked;store(KEY,S);render();renderFormulas()});
+$('inc').addEventListener('change',e=>{const k=e.target.dataset.inc;if(!k)return;S.inc[k]=e.target.checked;store(KEY,S);render();renderFormulas();queuePush()});
 $('f').addEventListener('input',e=>{if(e.target.dataset.inc)return;readJob();chips();render()});
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('mats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const m=S.mats[b.dataset.i];J.spoolPrice=m.p;J.spoolKg=m.kg;fillJob();chips();render()});
@@ -410,7 +431,7 @@ function tables(){
   $('tPrinters').innerHTML=S.printers.map((p,i)=>`<tr>${cell(p.n,`data-t="printers" data-i="${i}" data-k="n" aria-label="ชื่อเครื่อง"`,'text')}${cell(p.w,`data-t="printers" data-i="${i}" data-k="w" aria-label="กำลังไฟ"`,'number','W')}<td><button type="button" class="btn2 del" data-del="printers" data-i="${i}" aria-label="ลบ ${esc(p.n)}">×</button></td></tr>`).join('');
 }
 function fillSettings(){document.querySelectorAll('[data-s]').forEach(el=>el.value=S[el.dataset.s]);tables()}
-function saveS(){store(KEY,S);syncUnits();chips();render();renderFormulas()}
+function saveS(){store(KEY,S);syncUnits();chips();render();renderFormulas();queuePush()}
 $('s').addEventListener('input',e=>{
   const el=e.target;
   if(el.dataset.s){const k=el.dataset.s;S[k]=k==='cur'?el.value:num(el.value);if(k==='cur')tables()}
@@ -449,7 +470,65 @@ function renderFormulas(){
   $('formulas').innerHTML=F.map((f,i)=>{const off=i<5&&!on(i);return `<div style="--c:${f[1]}"${off?' class="off"':''}><h3>${f[0]}${off?' — ไม่นำมาคิด':''}</h3><code>${esc(f[2])}</code><p class="eg">${esc(off?'ปิดไว้ในหน้าคำนวณ = '+fmt(0):f[3])}</p>${f[4]?`<p>${esc(f[4])}</p>`:''}</div>`}).join('');
 }
 
-syncUnits();fillJob();fillSettings();renderInc();chips();render();route();
+/* ---- cloud sync (Neon function) ---- */
+const API='https://br-delicate-flower-bicfpyxi-sync.compute.c-5.ap-southeast-1.aws.neon.tech/',SYNC='print3d-sync-v1';
+let M=Object.assign({key:'',at:null,dirty:false},load(SYNC)||{});
+const saveM=()=>store(SYNC,M);
+function syncUI(state,msg){
+  $('sync').dataset.s=state;$('syncSt').textContent=msg;
+  $('syncKeyRow').hidden=!!M.key;$('syncOnRow').hidden=!M.key;
+  const u=$('syncBadge');if(u)u.textContent=state==='ok'?' · ซิงก์แล้ว':state==='err'?' · ยังไม่ได้ซิงก์':'';
+}
+const tStr=t=>{try{return new Date(t.replace(' ','T').replace(/\+00$/,'Z')).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}catch(e){return ''}};
+function idle(){
+  if(M.key)syncUI(M.dirty?'busy':'ok',M.dirty?'มีการแก้ไขที่ยังไม่ได้บันทึกขึ้นเซิร์ฟเวอร์':'เชื่อมแล้ว · บันทึกขึ้นเซิร์ฟเวอร์อัตโนมัติ'+(M.at?' · ล่าสุด '+tStr(M.at):''));
+  else syncUI(M.at?'ok':'off',M.at?'ใช้ค่าล่าสุดจากเซิร์ฟเวอร์ ('+tStr(M.at)+') · การแก้ไขบนเครื่องนี้ยังเก็บแค่ในเครื่อง':'การแก้ไขบนเครื่องนี้เก็บแค่ในเครื่อง');
+}
+function applyRemote(d,at){
+  S=Object.assign(clone(FACTORY),d);S.inc=Object.assign({},FACTORY.inc,S.inc||{});
+  store(KEY,S);M.at=at;M.dirty=false;saveM();
+  fillSettings();renderInc();syncUnits();chips();render();renderFormulas();
+}
+let pushT,busy=false;
+function queuePush(){if(!M.key){return}M.dirty=true;saveM();syncUI('busy','กำลังบันทึก…');clearTimeout(pushT);pushT=setTimeout(push,700)}
+async function push(){
+  if(!M.key)return false;
+  if(busy){clearTimeout(pushT);pushT=setTimeout(push,400);return}
+  busy=true;
+  try{
+    const r=await fetch(API,{method:'PUT',headers:{'Content-Type':'application/json','X-Sync-Key':M.key},body:JSON.stringify({data:S})});
+    if(r.status===401){M.key='';saveM();syncUI('err','รหัสซิงก์ไม่ถูกต้อง ลองใส่ใหม่');return false}
+    if(!r.ok)throw 0;
+    const j=await r.json();M.at=j.updated_at;M.dirty=false;saveM();idle();return true;
+  }catch(e){syncUI('err','บันทึกขึ้นเซิร์ฟเวอร์ไม่ได้ (ออฟไลน์?) จะลองใหม่อัตโนมัติ');return false}
+  finally{busy=false}
+}
+async function pull(){
+  try{
+    const r=await fetch(API,{cache:'no-store'});if(!r.ok)throw 0;
+    const j=await r.json();
+    if(M.key&&M.dirty){await push();return}
+    if(j.data&&j.updated_at!==M.at)applyRemote(j.data,j.updated_at);
+    else if(!j.data&&M.key)await push();
+    idle();
+  }catch(e){syncUI('err','ต่อเซิร์ฟเวอร์ไม่ได้ ใช้ค่าที่เก็บในเครื่องนี้ไปก่อน')}
+}
+$('syncGo').addEventListener('click',async()=>{
+  const k=$('syncKey').value.trim();if(!k){$('syncKey').focus();return}
+  syncUI('busy','กำลังเชื่อม…');
+  try{
+    const r=await fetch(API,{cache:'no-store'});const j=await r.json();
+    M.key=k;saveM();
+    if(j.data)applyRemote(j.data,j.updated_at);
+    if(await push()){$('syncKey').value='';idle()}
+  }catch(e){syncUI('err','ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง')}
+});
+$('syncKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('syncGo').click()}});
+$('syncOff').addEventListener('click',()=>{M.key='';M.dirty=false;saveM();idle()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+addEventListener('online',pull);
+
+syncUnits();fillJob();fillSettings();renderInc();chips();render();route();idle();pull();
 /* mobile: show the price bar while the result panel is off screen */
 {const dock=$('dock'),res=document.querySelector('.res');let resVis=true;
  const upd=()=>{const show=!resVis&&!$('v-calc').hidden;dock.hidden=!show;dock.setAttribute('aria-hidden',!show)};
